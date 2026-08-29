@@ -2,9 +2,9 @@ global:
   resolve_timeout: 5m
 
   smtp_smarthost: "smtp.gmail.com:587"
-  smtp_from: "mdutt855@gmail.com"
-  smtp_auth_username: "mdutt855@gmail.com"
-  smtp_auth_password: "ivmy vrjr gutz xsnt"
+  smtp_from: "xxx5@gmail.com"
+  smtp_auth_username: "xxx5@gmail.com"
+  smtp_auth_password: "ivmy dded gutz xsnt"
   smtp_require_tls: true
 
 route:
@@ -33,12 +33,12 @@ route:
 receivers:
   - name: "infrastructure-email"
     email_configs:
-      - to: "mdutt0833@gmail.com"
+      - to: "xxxx33@gmail.com"
         send_resolved: true
 
   - name: "critical-email"
     email_configs:
-      - to: "mdutt0833@gmail.com"
+      - to: "xxxx33@gmail.com"
         send_resolved: true
 
 inhibit_rules:
