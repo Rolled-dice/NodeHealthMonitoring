@@ -1,0 +1,216 @@
+groups:
+  - name: linux-node-health
+    rules:
+
+      - alert: InstanceDown
+        expr: up{job="node-exporter"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "EC2 instance is unreachable"
+          description: "Node Exporter on {{ $labels.instance }} has been unreachable for more than 2 minutes."
+          runbook_url: "https://company.example/runbooks/instance-down"
+
+      - alert: HighCPUUsage
+        expr: |
+          100 - (
+            avg by(instance) (
+              rate(node_cpu_seconds_total{
+                job="node-exporter",
+                mode="idle"
+              }[5m])
+            ) * 100
+          ) > 85
+        for: 10m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage has remained above 85% for 10 minutes. Current value: {{ printf \"%.2f\" $value }}%."
+
+      - alert: CriticalCPUUsage
+        expr: |
+          100 - (
+            avg by(instance) (
+              rate(node_cpu_seconds_total{
+                job="node-exporter",
+                mode="idle"
+              }[5m])
+            ) * 100
+          ) > 95
+        for: 5m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "Critical CPU usage on {{ $labels.instance }}"
+          description: "CPU usage has remained above 95% for 5 minutes. Current value: {{ printf \"%.2f\" $value }}%."
+
+      - alert: HighMemoryUsage
+        expr: |
+          (
+            1 -
+            (
+              node_memory_MemAvailable_bytes{job="node-exporter"}
+              /
+              node_memory_MemTotal_bytes{job="node-exporter"}
+            )
+          ) * 100 > 85
+        for: 10m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage has remained above 85% for 10 minutes. Current value: {{ printf \"%.2f\" $value }}%."
+
+      - alert: CriticalMemoryUsage
+        expr: |
+          (
+            1 -
+            (
+              node_memory_MemAvailable_bytes{job="node-exporter"}
+              /
+              node_memory_MemTotal_bytes{job="node-exporter"}
+            )
+          ) * 100 > 95
+        for: 5m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "Critical memory usage on {{ $labels.instance }}"
+          description: "Memory usage has remained above 95% for 5 minutes. Current value: {{ printf \"%.2f\" $value }}%."
+
+      - alert: HighRootDiskUsage
+        expr: |
+          (
+            1 -
+            (
+              node_filesystem_avail_bytes{
+                job="node-exporter",
+                mountpoint="/",
+                fstype!~"tmpfs|overlay"
+              }
+              /
+              node_filesystem_size_bytes{
+                job="node-exporter",
+                mountpoint="/",
+                fstype!~"tmpfs|overlay"
+              }
+            )
+          ) * 100 > 85
+        for: 10m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "Root filesystem usage is high"
+          description: "Root filesystem usage on {{ $labels.instance }} is above 85%. Current value: {{ printf \"%.2f\" $value }}%."
+
+      - alert: CriticalRootDiskUsage
+        expr: |
+          (
+            1 -
+            (
+              node_filesystem_avail_bytes{
+                job="node-exporter",
+                mountpoint="/",
+                fstype!~"tmpfs|overlay"
+              }
+              /
+              node_filesystem_size_bytes{
+                job="node-exporter",
+                mountpoint="/",
+                fstype!~"tmpfs|overlay"
+              }
+            )
+          ) * 100 > 95
+        for: 5m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "Root filesystem is almost full"
+          description: "Root filesystem usage on {{ $labels.instance }} is above 95%. Current value: {{ printf \"%.2f\" $value }}%."
+
+      - alert: DiskWillFillIn24Hours
+        expr: |
+          predict_linear(
+            node_filesystem_avail_bytes{
+              job="node-exporter",
+              fstype!~"tmpfs|overlay"
+            }[6h],
+            24 * 60 * 60
+          ) < 0
+        for: 30m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "Filesystem may fill within 24 hours"
+          description: "Based on the last six hours of growth, {{ $labels.mountpoint }} on {{ $labels.instance }} may run out of space within 24 hours."
+
+      - alert: HighLoadAverage
+        expr: |
+          node_load15{job="node-exporter"}
+          /
+          count without(cpu, mode) (
+            node_cpu_seconds_total{
+              job="node-exporter",
+              mode="idle"
+            }
+          ) > 1.5
+        for: 15m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "High normalized load average"
+          description: "The 15-minute load average on {{ $labels.instance }} is high relative to CPU count."
+
+      - alert: HostRebootedRecently
+        expr: |
+          time() - node_boot_time_seconds{job="node-exporter"} < 600
+        for: 1m
+        labels:
+          severity: info
+          team: infrastructure
+        annotations:
+          summary: "EC2 instance reboot detected"
+          description: "{{ $labels.instance }} appears to have rebooted within the last 10 minutes."
+
+      - alert: NetworkReceiveErrors
+        expr: |
+          rate(
+            node_network_receive_errs_total{
+              job="node-exporter",
+              device!~"lo"
+            }[5m]
+          ) > 0
+        for: 10m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "Network receive errors detected"
+          description: "Network receive errors are occurring on {{ $labels.device }} of {{ $labels.instance }}."
+
+      - alert: NetworkTransmitErrors
+        expr: |
+          rate(
+            node_network_transmit_errs_total{
+              job="node-exporter",
+              device!~"lo"
+            }[5m]
+          ) > 0
+        for: 10m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "Network transmit errors detected"
+          description: "Network transmit errors are occurring on {{ $labels.device }} of {{ $labels.instance }}."

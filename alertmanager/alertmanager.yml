@@ -1,0 +1,53 @@
+global:
+  resolve_timeout: 5m
+
+  smtp_smarthost: "smtp.gmail.com:587"
+  smtp_from: "mdutt855@gmail.com"
+  smtp_auth_username: "mdutt855@gmail.com"
+  smtp_auth_password: "ivmy vrjr gutz xsnt"
+  smtp_require_tls: true
+
+route:
+  receiver: "infrastructure-email"
+
+  group_by:
+    - alertname
+    - instance
+    - environment
+
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+  routes:
+    - matchers:
+        - severity="critical"
+      receiver: "critical-email"
+      repeat_interval: 30m
+
+    - matchers:
+        - severity="warning"
+      receiver: "infrastructure-email"
+      repeat_interval: 4h
+
+receivers:
+  - name: "infrastructure-email"
+    email_configs:
+      - to: "mdutt0833@gmail.com"
+        send_resolved: true
+
+  - name: "critical-email"
+    email_configs:
+      - to: "mdutt0833@gmail.com"
+        send_resolved: true
+
+inhibit_rules:
+  - source_matchers:
+      - severity="critical"
+
+    target_matchers:
+      - severity="warning"
+
+    equal:
+      - alertname
+      - instance
